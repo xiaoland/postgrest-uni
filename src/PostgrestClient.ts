@@ -1,7 +1,8 @@
 import PostgrestQueryBuilder from './PostgrestQueryBuilder'
 import PostgrestFilterBuilder from './PostgrestFilterBuilder'
-import { Fetch, GenericSchema, ClientServerOptions } from './types/common/common'
+import { Fetch, GenericSchema, ClientServerOptions, HeadersInit } from './types/common/common'
 import { GetRpcFunctionFilterBuilderByArgs } from './types/common/rpc'
+import { PostgrestHeaders, resolveFetch, resolveHeaders } from './fetch'
 
 /**
  * PostgREST client.
@@ -35,7 +36,7 @@ export default class PostgrestClient<
     : any,
 > {
   url: string
-  headers: Headers
+  headers: PostgrestHeaders
   schemaName?: SchemaName
   fetch?: Fetch
 
@@ -71,9 +72,9 @@ export default class PostgrestClient<
     } = {}
   ) {
     this.url = url
-    this.headers = new Headers(headers)
+    this.headers = resolveHeaders(headers)
     this.schemaName = schema
-    this.fetch = fetch
+    this.fetch = resolveFetch(fetch)
   }
   from<
     TableName extends string & keyof Schema['Tables'],
@@ -94,7 +95,7 @@ export default class PostgrestClient<
 
     const url = new URL(`${this.url}/${relation}`)
     return new PostgrestQueryBuilder(url, {
-      headers: new Headers(this.headers),
+      headers: this.headers.clone(),
       schema: this.schemaName,
       fetch: this.fetch,
     })
@@ -116,7 +117,7 @@ export default class PostgrestClient<
     Database[DynamicSchema] extends GenericSchema ? Database[DynamicSchema] : any
   > {
     return new PostgrestClient(this.url, {
-      headers: this.headers,
+      headers: this.headers.clone(),
       schema,
       fetch: this.fetch,
     })
@@ -193,7 +194,7 @@ export default class PostgrestClient<
       body = args
     }
 
-    const headers = new Headers(this.headers)
+    const headers = this.headers.clone()
     if (count) {
       headers.set('Prefer', `count=${count}`)
     }
@@ -204,7 +205,7 @@ export default class PostgrestClient<
       headers,
       schema: this.schemaName,
       body,
-      fetch: this.fetch ?? fetch,
+      fetch: this.fetch,
     })
   }
 }

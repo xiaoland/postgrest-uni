@@ -1,6 +1,34 @@
 // Types that are shared between supabase-js and postgrest-js
 
-export type Fetch = typeof fetch
+export type HeadersInit =
+  | FetchHeaders
+  | Record<string, string>
+  | [string, string][]
+
+export interface FetchHeaders {
+  append(name: string, value: string): void
+  set(name: string, value: string): void
+  get(name: string): string | null
+  has(name: string): boolean
+  forEach?(callback: (value: string, name: string) => void): void
+}
+
+export interface FetchResponse {
+  ok: boolean
+  status: number
+  statusText: string
+  headers: FetchHeaders
+  text(): Promise<string>
+}
+
+export interface FetchRequestInit {
+  method?: string
+  headers?: HeadersInit
+  body?: unknown
+  signal?: AbortSignal
+}
+
+export type Fetch = (input: string | URL, init?: FetchRequestInit) => Promise<FetchResponse>
 
 export type GenericRelationship = {
   foreignKeyName: string

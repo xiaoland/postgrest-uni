@@ -5,9 +5,10 @@ import type {
   MergePartialResult,
   IsValidResultOverride,
 } from './types/types'
-import { ClientServerOptions, Fetch } from './types/common/common'
+import { ClientServerOptions, Fetch, HeadersInit } from './types/common/common'
 import PostgrestError from './PostgrestError'
 import { ContainsNull } from './select-query-parser/types'
+import { PostgrestHeaders, resolveFetch, resolveHeaders } from './fetch'
 
 export default abstract class PostgrestBuilder<
   ClientOptions extends ClientServerOptions,
@@ -20,7 +21,7 @@ export default abstract class PostgrestBuilder<
 {
   protected method: 'GET' | 'HEAD' | 'POST' | 'PATCH' | 'DELETE'
   protected url: URL
-  protected headers: Headers
+  protected headers: PostgrestHeaders
   protected schema?: string
   protected body?: unknown
   protected shouldThrowOnError = false
@@ -54,18 +55,14 @@ export default abstract class PostgrestBuilder<
   }) {
     this.method = builder.method
     this.url = builder.url
-    this.headers = new Headers(builder.headers)
+    this.headers = resolveHeaders(builder.headers)
     this.schema = builder.schema
     this.body = builder.body
     this.shouldThrowOnError = builder.shouldThrowOnError ?? false
     this.signal = builder.signal
     this.isMaybeSingle = builder.isMaybeSingle ?? false
 
-    if (builder.fetch) {
-      this.fetch = builder.fetch
-    } else {
-      this.fetch = fetch
-    }
+    this.fetch = resolveFetch(builder.fetch)
   }
 
   /**
@@ -83,7 +80,7 @@ export default abstract class PostgrestBuilder<
    * Set an HTTP header for the request.
    */
   setHeader(name: string, value: string): this {
-    this.headers = new Headers(this.headers)
+    this.headers = this.headers.clone()
     this.headers.set(name, value)
     return this
   }
@@ -119,9 +116,11 @@ export default abstract class PostgrestBuilder<
     // NOTE: Invoke w/o `this` to avoid illegal invocation error.
     // https://github.com/supabase/postgrest-js/pull/247
     const _fetch = this.fetch
+    const requestHeaders = this.headers.toObject()
+
     let res = _fetch(this.url.toString(), {
       method: this.method,
-      headers: this.headers,
+      headers: requestHeaders,
       body: JSON.stringify(this.body),
       signal: this.signal,
     }).then(async (res) => {

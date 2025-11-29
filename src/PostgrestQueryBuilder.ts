@@ -6,7 +6,9 @@ import {
   GenericSchema,
   GenericTable,
   GenericView,
+  HeadersInit,
 } from './types/common/common'
+import { PostgrestHeaders, resolveFetch, resolveHeaders } from './fetch'
 
 export default class PostgrestQueryBuilder<
   ClientOptions extends ClientServerOptions,
@@ -16,7 +18,7 @@ export default class PostgrestQueryBuilder<
   Relationships = Relation extends { Relationships: infer R } ? R : unknown,
 > {
   url: URL
-  headers: Headers
+  headers: PostgrestHeaders
   schema?: string
   signal?: AbortSignal
   fetch?: Fetch
@@ -47,9 +49,9 @@ export default class PostgrestQueryBuilder<
     }
   ) {
     this.url = url
-    this.headers = new Headers(headers)
+    this.headers = resolveHeaders(headers)
     this.schema = schema
-    this.fetch = fetch
+    this.fetch = resolveFetch(fetch)
   }
 
   /**
@@ -227,7 +229,7 @@ export default class PostgrestQueryBuilder<
       headers: this.headers,
       schema: this.schema,
       body: values,
-      fetch: this.fetch ?? fetch,
+      fetch: this.fetch,
     })
   }
 
@@ -400,7 +402,7 @@ export default class PostgrestQueryBuilder<
       headers: this.headers,
       schema: this.schema,
       body: values,
-      fetch: this.fetch ?? fetch,
+      fetch: this.fetch,
     })
   }
 
@@ -452,7 +454,7 @@ export default class PostgrestQueryBuilder<
       headers: this.headers,
       schema: this.schema,
       body: values,
-      fetch: this.fetch ?? fetch,
+      fetch: this.fetch,
     })
   }
 
@@ -498,7 +500,7 @@ export default class PostgrestQueryBuilder<
       url: this.url,
       headers: this.headers,
       schema: this.schema,
-      fetch: this.fetch ?? fetch,
+      fetch: this.fetch,
     })
   }
 }
